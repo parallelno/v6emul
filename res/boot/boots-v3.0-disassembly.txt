@@ -1,0 +1,1197 @@
+; Vector-06c stock boots v3.0 (small ROM, CPU addresses $0000-$07FF)
+; boots.bin SHA-256: cb5a7173f4a6abbd34721eba42b13914e653720daa89f370201716983ca97d6c
+; Linear 8080 disassembly using the V6EMUL opcode table. Embedded data may decode as instructions.
+
+0000  3E 9B     mvi a, $9B
+0002  D3 04     out $04
+0004  3E 88     mvi a, $88
+0006  D3 00     out $00
+0008  3E A8     mvi a, $A8
+000A  01 40 00  lxi b, $0040
+000D  D3 08     out $08
+000F  91        sub c
+0010  D2 0D 00  jnc $000D
+0013  DB 01     in $01
+0015  A1        ana c
+0016  48        mov c, b
+0017  78        mov a, b
+0018  D3 10     out $10
+001A  CA 29 00  jz $0029
+001D  02        stax b
+001E  0C        inr c
+001F  C2 1D 00  jnz $001D
+0022  04        inr b
+0023  C2 1D 00  jnz $001D
+0026  C3 39 00  jmp $0039
+0029  21 00 C0  lxi h, $C000
+002C  3E E0     mvi a, $E0
+002E  70        mov m, b
+002F  23        inx h
+0030  BC        cmp h
+0031  C2 2E 00  jnz $002E
+0034  C3 39 00  jmp $0039
+0037  00        nop
+0038  C9        ret
+0039  3E 06     mvi a, $06
+003B  D3 00     out $00
+003D  31 F0 DC  lxi sp, $DCF0
+0040  11 09 00  lxi d, $0009
+0043  0E FF     mvi c, $FF
+0045  60        mov h, b
+0046  6A        mov l, d
+0047  CD 91 04  call $0491
+004A  2D        dcr l
+004B  71        mov m, c
+004C  19        dad d
+004D  71        mov m, c
+004E  2C        inr l
+004F  36 81     mvi m, $81
+0051  04        inr b
+0052  C2 45 00  jnz $0045
+0055  FB        ei
+0056  76        hlt
+0057  CD 72 02  call $0272
+005A  21 2A 06  lxi h, $062A
+005D  11 E9 C4  lxi d, $C4E9
+0060  3E 08     mvi a, $08
+0062  06 07     mvi b, $07
+0064  CD 07 06  call $0607
+0067  21 B5 00  lxi h, $00B5
+006A  E5        push h
+006B  3E C3     mvi a, $C3
+006D  32 F1 DC  sta $DCF1
+0070  32 F4 DC  sta $DCF4
+0073  3A F7 DE  lda $DEF7
+0076  FE FB     cpi $FB
+0078  CA DB 06  jz $06DB
+007B  FE EF     cpi $EF
+007D  CA AC 00  jz $00AC
+0080  FE F7     cpi $F7
+0082  CA 97 03  jz $0397
+0085  FE E7     cpi $E7
+0087  CA 9A 00  jz $009A
+008A  FE CF     cpi $CF
+008C  CA A0 00  jz $00A0
+008F  FE D7     cpi $D7
+0091  CA A6 00  jz $00A6
+0094  CD AA 04  call $04AA
+0097  C2 E9 04  jnz $04E9
+009A  CD 2F 01  call $012F
+009D  CA B8 02  jz $02B8
+00A0  CD 53 07  call $0753
+00A3  C2 66 07  jnz $0766
+00A6  CD D0 00  call $00D0
+00A9  C2 3A 01  jnz $013A
+00AC  CD FE 00  call $00FE
+00AF  C2 46 02  jnz $0246
+00B2  C3 97 03  jmp $0397
+00B5  CD F9 00  call $00F9
+00B8  3E 03     mvi a, $03
+00BA  D3 00     out $00
+00BC  FB        ei
+00BD  76        hlt
+00BE  CD 72 02  call $0272
+00C1  03        inx b
+00C2  79        mov a, c
+00C3  E6 08     ani $08
+00C5  3E 07     mvi a, $07
+00C7  C2 CB 00  jnz $00CB
+00CA  3D        dcr a
+00CB  D3 00     out $00
+00CD  C3 BC 00  jmp $00BC
+00D0  06 04     mvi b, $04
+00D2  DB 07     in $07
+00D4  F6 E0     ori $E0
+00D6  4F        mov c, a
+00D7  3E 8B     mvi a, $8B
+00D9  D3 04     out $04
+00DB  79        mov a, c
+00DC  D3 07     out $07
+00DE  E3        xthl
+00DF  E3        xthl
+00E0  DB 05     in $05
+00E2  E6 08     ani $08
+00E4  CA F9 00  jz $00F9
+00E7  3E 7F     mvi a, $7F
+00E9  A1        ana c
+00EA  D3 07     out $07
+00EC  DB 05     in $05
+00EE  2F        cma
+00EF  E6 08     ani $08
+00F1  CA F9 00  jz $00F9
+00F4  05        dcr b
+00F5  C2 DB 00  jnz $00DB
+00F8  B7        ora a
+00F9  3E 9B     mvi a, $9B
+00FB  D3 04     out $04
+00FD  C9        ret
+00FE  3E 82     mvi a, $82
+0100  D3 04     out $04
+0102  06 FF     mvi b, $FF
+0104  78        mov a, b
+0105  D3 05     out $05
+0107  3E FE     mvi a, $FE
+0109  D3 07     out $07
+010B  DB 06     in $06
+010D  FE 55     cpi $55
+010F  C2 25 01  jnz $0125
+0112  3E FF     mvi a, $FF
+0114  D3 07     out $07
+0116  DB 06     in $06
+0118  FE AA     cpi $AA
+011A  C2 25 01  jnz $0125
+011D  78        mov a, b
+011E  E6 7F     ani $7F
+0120  3C        inr a
+0121  57        mov d, a
+0122  C3 2D 01  jmp $012D
+0125  78        mov a, b
+0126  D6 20     sui $20
+0128  47        mov b, a
+0129  FA 04 01  jm $0104
+012C  AF        xra a
+012D  B7        ora a
+012E  C9        ret
+012F  3E 0B     mvi a, $0B
+0131  D3 19     out $19
+0133  4F        mov c, a
+0134  E3        xthl
+0135  E3        xthl
+0136  DB 19     in $19
+0138  B9        cmp c
+0139  C9        ret
+013A  CD FD 05  call $05FD
+013D  21 08 02  lxi h, $0208
+0140  22 F2 DC  shld $DCF2
+0143  21 49 01  lxi h, $0149
+0146  22 F5 DC  shld $DCF5
+0149  CD F9 00  call $00F9
+014C  DB 07     in $07
+014E  E6 1F     ani $1F
+0150  4F        mov c, a
+0151  06 0A     mvi b, $0A
+0153  DB 05     in $05
+0155  E6 70     ani $70
+0157  FE 40     cpi $40
+0159  C2 49 01  jnz $0149
+015C  DB 06     in $06
+015E  E6 1F     ani $1F
+0160  B9        cmp c
+0161  C2 49 01  jnz $0149
+0164  05        dcr b
+0165  C2 53 01  jnz $0153
+0168  DB 06     in $06
+016A  47        mov b, a
+016B  3E 98     mvi a, $98
+016D  D3 04     out $04
+016F  79        mov a, c
+0170  D3 06     out $06
+0172  AF        xra a
+0173  D3 05     out $05
+0175  16 FA     mvi d, $FA
+0177  15        dcr d
+0178  CA 49 01  jz $0149
+017B  DB 05     in $05
+017D  E6 70     ani $70
+017F  FE 70     cpi $70
+0181  C2 77 01  jnz $0177
+0184  CD F9 00  call $00F9
+0187  78        mov a, b
+0188  E6 E0     ani $E0
+018A  C2 49 01  jnz $0149
+018D  1E 03     mvi e, $03
+018F  3E 08     mvi a, $08
+0191  CD F1 DC  call $DCF1
+0194  FE 55     cpi $55
+0196  CA 9E 01  jz $019E
+0199  FE AA     cpi $AA
+019B  C2 F4 DC  jnz $DCF4
+019E  1D        dcr e
+019F  C2 8F 01  jnz $018F
+01A2  CD 24 04  call $0424
+01A5  5F        mov e, a
+01A6  7E        mov a, m
+01A7  B7        ora a
+01A8  C2 A2 01  jnz $01A2
+01AB  21 F1 DE  lxi h, $DEF1
+01AE  7E        mov a, m
+01AF  2B        dcx h
+01B0  BE        cmp m
+01B1  C2 F4 DC  jnz $DCF4
+01B4  57        mov d, a
+01B5  2B        dcx h
+01B6  46        mov b, m
+01B7  CD 24 04  call $0424
+01BA  F5        push psw
+01BB  7E        mov a, m
+01BC  B7        ora a
+01BD  CA F3 01  jz $01F3
+01C0  87        add a
+01C1  87        add a
+01C2  87        add a
+01C3  87        add a
+01C4  87        add a
+01C5  4F        mov c, a
+01C6  F1        pop psw
+01C7  23        inx h
+01C8  7E        mov a, m
+01C9  BB        cmp e
+01CA  C2 B7 01  jnz $01B7
+01CD  D5        push d
+01CE  C5        push b
+01CF  23        inx h
+01D0  11 7E 20  lxi d, $207E
+01D3  7E        mov a, m
+01D4  02        stax b
+01D5  0A        ldax b
+01D6  AE        xra m
+01D7  77        mov m, a
+01D8  23        inx h
+01D9  0C        inr c
+01DA  15        dcr d
+01DB  C2 D3 01  jnz $01D3
+01DE  C1        pop b
+01DF  69        mov l, c
+01E0  60        mov h, b
+01E1  CD 91 04  call $0491
+01E4  73        mov m, e
+01E5  D1        pop d
+01E6  CD C9 03  call $03C9
+01E9  CA B7 01  jz $01B7
+01EC  7A        mov a, d
+01ED  FE 01     cpi $01
+01EF  C2 B7 01  jnz $01B7
+01F2  C9        ret
+01F3  F1        pop psw
+01F4  93        sub e
+01F5  CA B7 01  jz $01B7
+01F8  3C        inr a
+01F9  C2 00 00  jnz $0000
+01FC  CD C9 03  call $03C9
+01FF  CA 00 00  jz $0000
+0202  1D        dcr e
+0203  04        inr b
+0204  15        dcr d
+0205  C3 B7 01  jmp $01B7
+0208  D5        push d
+0209  16 70     mvi d, $70
+020B  FE FF     cpi $FF
+020D  CC 3D 02  cz $023D
+0210  CD 15 02  call $0215
+0213  D1        pop d
+0214  C9        ret
+0215  1E 60     mvi e, $60
+0217  DB 05     in $05
+0219  A2        ana d
+021A  FE 40     cpi $40
+021C  CA 00 00  jz $0000
+021F  BB        cmp e
+0220  C2 17 02  jnz $0217
+0223  DB 06     in $06
+0225  F5        push psw
+0226  3E 9A     mvi a, $9A
+0228  D3 04     out $04
+022A  AF        xra a
+022B  D3 05     out $05
+022D  1D        dcr e
+022E  CA 38 02  jz $0238
+0231  DB 05     in $05
+0233  A2        ana d
+0234  BA        cmp d
+0235  C2 2D 02  jnz $022D
+0238  CD F9 00  call $00F9
+023B  F1        pop psw
+023C  C9        ret
+023D  CD 15 02  call $0215
+0240  FE E6     cpi $E6
+0242  C2 3D 02  jnz $023D
+0245  C9        ret
+0246  21 A7 06  lxi h, $06A7
+0249  3E 87     mvi a, $87
+024B  D5        push d
+024C  CD 02 06  call $0602
+024F  D1        pop d
+0250  21 00 80  lxi h, $8000
+0253  45        mov b, l
+0254  4D        mov c, l
+0255  7D        mov a, l
+0256  D3 07     out $07
+0258  7C        mov a, h
+0259  D3 05     out $05
+025B  DB 06     in $06
+025D  02        stax b
+025E  23        inx h
+025F  03        inx b
+0260  78        mov a, b
+0261  BA        cmp d
+0262  C2 55 02  jnz $0255
+0265  21 00 00  lxi h, $0000
+0268  CD 86 03  call $0386
+026B  24        inr h
+026C  7C        mov a, h
+026D  BA        cmp d
+026E  C2 68 02  jnz $0268
+0271  C9        ret
+0272  21 A8 02  lxi h, $02A8
+0275  F5        push psw
+0276  C5        push b
+0277  E5        push h
+0278  06 0F     mvi b, $0F
+027A  78        mov a, b
+027B  D3 02     out $02
+027D  7E        mov a, m
+027E  D3 0C     out $0C
+0280  1C        inr e
+0281  D3 0C     out $0C
+0283  23        inx h
+0284  D3 0C     out $0C
+0286  1D        dcr e
+0287  05        dcr b
+0288  D3 0C     out $0C
+028A  F2 7A 02  jp $027A
+028D  3E 8A     mvi a, $8A
+028F  D3 00     out $00
+0291  3E FD     mvi a, $FD
+0293  D3 03     out $03
+0295  DB 02     in $02
+0297  32 F7 DE  sta $DEF7
+029A  3E 88     mvi a, $88
+029C  D3 00     out $00
+029E  AF        xra a
+029F  D3 02     out $02
+02A1  3D        dcr a
+02A2  D3 03     out $03
+02A4  E1        pop h
+02A5  C1        pop b
+02A6  F1        pop psw
+02A7  C9        ret
+02A8  2D        dcr l
+02A9  2D        dcr l
+02AA  80        add b
+02AB  80        add b
+02AC  2D        dcr l
+02AD  2D        dcr l
+02AE  80        add b
+02AF  80        add b
+02B0  2D        dcr l
+02B1  2D        dcr l
+02B2  80        add b
+02B3  80        add b
+02B4  2D        dcr l
+02B5  2D        dcr l
+02B6  80        add b
+02B7  80        add b
+02B8  3E C3     mvi a, $C3
+02BA  32 00 00  sta $0000
+02BD  21 00 01  lxi h, $0100
+02C0  22 01 00  shld $0001
+02C3  21 93 06  lxi h, $0693
+02C6  CD 00 06  call $0600
+02C9  3E 34     mvi a, $34
+02CB  32 D0 DE  sta $DED0
+02CE  CD 76 03  call $0376
+02D1  AF        xra a
+02D2  D3 1B     out $1B
+02D4  CD 6A 03  call $036A
+02D7  0E 01     mvi c, $01
+02D9  21 E0 DF  lxi h, $DFE0
+02DC  CD 43 03  call $0343
+02DF  C2 00 00  jnz $0000
+02E2  21 E0 DF  lxi h, $DFE0
+02E5  11 F1 DE  lxi d, $DEF1
+02E8  0E 1F     mvi c, $1F
+02EA  3E 66     mvi a, $66
+02EC  86        add m
+02ED  47        mov b, a
+02EE  7E        mov a, m
+02EF  12        stax d
+02F0  23        inx h
+02F1  1B        dcx d
+02F2  0D        dcr c
+02F3  78        mov a, b
+02F4  C2 EC 02  jnz $02EC
+02F7  96        sub m
+02F8  C2 00 00  jnz $0000
+02FB  12        stax d
+02FC  3A E4 DF  lda $DFE4
+02FF  47        mov b, a
+0300  21 80 00  lxi h, $0080
+0303  0E 01     mvi c, $01
+0305  CD 43 03  call $0343
+0308  C2 00 00  jnz $0000
+030B  05        dcr b
+030C  CA 31 03  jz $0331
+030F  0C        inr c
+0310  3E 06     mvi a, $06
+0312  B9        cmp c
+0313  C2 05 03  jnz $0305
+0316  3A D0 DE  lda $DED0
+0319  EE 04     xri $04
+031B  32 D0 DE  sta $DED0
+031E  CD 76 03  call $0376
+0321  7A        mov a, d
+0322  E6 04     ani $04
+0324  CA 03 03  jz $0303
+0327  3E 58     mvi a, $58
+0329  D3 1B     out $1B
+032B  CD 6A 03  call $036A
+032E  C3 03 03  jmp $0303
+0331  21 00 01  lxi h, $0100
+0334  3A E4 DF  lda $DFE4
+0337  07        rlc
+0338  07        rlc
+0339  47        mov b, a
+033A  CD 86 03  call $0386
+033D  24        inr h
+033E  05        dcr b
+033F  C2 3A 03  jnz $033A
+0342  C9        ret
+0343  CD 6A 03  call $036A
+0346  79        mov a, c
+0347  D3 19     out $19
+0349  11 03 01  lxi d, $0103
+034C  3E 80     mvi a, $80
+034E  D3 1B     out $1B
+0350  DB 1B     in $1B
+0352  0F        rrc
+0353  D2 50 03  jnc $0350
+0356  DB 1B     in $1B
+0358  A3        ana e
+0359  92        sub d
+035A  CA 56 03  jz $0356
+035D  DB 18     in $18
+035F  77        mov m, a
+0360  23        inx h
+0361  F2 56 03  jp $0356
+0364  2B        dcx h
+0365  DB 1B     in $1B
+0367  E6 9C     ani $9C
+0369  C9        ret
+036A  3A D0 DE  lda $DED0
+036D  D3 1C     out $1C
+036F  DB 1B     in $1B
+0371  0F        rrc
+0372  DA 6A 03  jc $036A
+0375  C9        ret
+0376  57        mov d, a
+0377  D3 1C     out $1C
+0379  DB 1B     in $1B
+037B  07        rlc
+037C  7A        mov a, d
+037D  DA 77 03  jc $0377
+0380  C9        ret
+0381  77        mov m, a
+0382  7D        mov a, l
+0383  FE 00     cpi $00
+0385  C0        rnz
+0386  E5        push h
+0387  C5        push b
+0388  CD 91 04  call $0491
+038B  0E 08     mvi c, $08
+038D  36 7E     mvi m, $7E
+038F  2C        inr l
+0390  0D        dcr c
+0391  C2 8D 03  jnz $038D
+0394  C1        pop b
+0395  E1        pop h
+0396  C9        ret
+0397  21 62 06  lxi h, $0662
+039A  3E 0D     mvi a, $0D
+039C  CD 02 06  call $0602
+039F  3E 11     mvi a, $11
+03A1  32 F6 DE  sta $DEF6
+03A4  21 48 04  lxi h, $0448
+03A7  22 F2 DC  shld $DCF2
+03AA  21 97 03  lxi h, $0397
+03AD  22 F5 DC  shld $DCF5
+03B0  CD F9 03  call $03F9
+03B3  57        mov d, a
+03B4  B7        ora a
+03B5  1F        rar
+03B6  5F        mov e, a
+03B7  82        add d
+03B8  67        mov h, a
+03B9  CD F9 03  call $03F9
+03BC  BC        cmp h
+03BD  DA B3 03  jc $03B3
+03C0  82        add d
+03C1  32 F6 DE  sta $DEF6
+03C4  1E 0C     mvi e, $0C
+03C6  C3 8F 01  jmp $018F
+03C9  2E 00     mvi l, $00
+03CB  60        mov h, b
+03CC  CD 91 04  call $0491
+03CF  7E        mov a, m
+03D0  A7        ana a
+03D1  C8        rz
+03D2  23        inx h
+03D3  FE 81     cpi $81
+03D5  C2 CF 03  jnz $03CF
+03D8  A7        ana a
+03D9  C9        ret
+03DA  D5        push d
+03DB  DB 01     in $01
+03DD  E6 10     ani $10
+03DF  5F        mov e, a
+03E0  DB 01     in $01
+03E2  E6 10     ani $10
+03E4  BB        cmp e
+03E5  CA E0 03  jz $03E0
+03E8  5F        mov e, a
+03E9  16 01     mvi d, $01
+03EB  DB 01     in $01
+03ED  E6 10     ani $10
+03EF  14        inr d
+03F0  BB        cmp e
+03F1  CA EB 03  jz $03EB
+03F4  7A        mov a, d
+03F5  87        add a
+03F6  87        add a
+03F7  D1        pop d
+03F8  C9        ret
+03F9  E5        push h
+03FA  D5        push d
+03FB  CD DA 03  call $03DA
+03FE  47        mov b, a
+03FF  B7        ora a
+0400  1F        rar
+0401  4F        mov c, a
+0402  21 00 00  lxi h, $0000
+0405  16 20     mvi d, $20
+0407  CD DA 03  call $03DA
+040A  D5        push d
+040B  16 00     mvi d, $00
+040D  5F        mov e, a
+040E  19        dad d
+040F  D1        pop d
+0410  5F        mov e, a
+0411  90        sub b
+0412  D2 17 04  jnc $0417
+0415  78        mov a, b
+0416  93        sub e
+0417  B9        cmp c
+0418  D2 FB 03  jnc $03FB
+041B  15        dcr d
+041C  C2 07 04  jnz $0407
+041F  29        dad h
+0420  7C        mov a, h
+0421  D1        pop d
+0422  E1        pop h
+0423  C9        ret
+0424  C5        push b
+0425  D5        push d
+0426  21 D0 DE  lxi h, $DED0
+0429  E5        push h
+042A  01 23 00  lxi b, $0023
+042D  3E FF     mvi a, $FF
+042F  CD F1 DC  call $DCF1
+0432  77        mov m, a
+0433  23        inx h
+0434  80        add b
+0435  47        mov b, a
+0436  3E 08     mvi a, $08
+0438  0D        dcr c
+0439  C2 2F 04  jnz $042F
+043C  2B        dcx h
+043D  78        mov a, b
+043E  96        sub m
+043F  96        sub m
+0440  7E        mov a, m
+0441  E1        pop h
+0442  C2 29 04  jnz $0429
+0445  D1        pop d
+0446  C1        pop b
+0447  C9        ret
+0448  C5        push b
+0449  D5        push d
+044A  0E 00     mvi c, $00
+044C  57        mov d, a
+044D  DB 01     in $01
+044F  E6 10     ani $10
+0451  5F        mov e, a
+0452  DB 01     in $01
+0454  E6 10     ani $10
+0456  BB        cmp e
+0457  CA 52 04  jz $0452
+045A  07        rlc
+045B  07        rlc
+045C  07        rlc
+045D  07        rlc
+045E  79        mov a, c
+045F  17        ral
+0460  4F        mov c, a
+0461  3A F6 DE  lda $DEF6
+0464  3D        dcr a
+0465  C2 64 04  jnz $0464
+0468  7A        mov a, d
+0469  B7        ora a
+046A  F2 86 04  jp $0486
+046D  79        mov a, c
+046E  FE E6     cpi $E6
+0470  C2 7A 04  jnz $047A
+0473  AF        xra a
+0474  32 F4 DE  sta $DEF4
+0477  C3 84 04  jmp $0484
+047A  FE 19     cpi $19
+047C  C2 4D 04  jnz $044D
+047F  3E FF     mvi a, $FF
+0481  32 F4 DE  sta $DEF4
+0484  16 09     mvi d, $09
+0486  15        dcr d
+0487  C2 4D 04  jnz $044D
+048A  3A F4 DE  lda $DEF4
+048D  A9        xra c
+048E  D1        pop d
+048F  C1        pop b
+0490  C9        ret
+0491  D5        push d
+0492  7D        mov a, l
+0493  07        rlc
+0494  07        rlc
+0495  07        rlc
+0496  6F        mov l, a
+0497  7C        mov a, h
+0498  1F        rar
+0499  E6 70     ani $70
+049B  57        mov d, a
+049C  1F        rar
+049D  82        add d
+049E  85        add l
+049F  C6 18     adi $18
+04A1  6F        mov l, a
+04A2  7C        mov a, h
+04A3  E6 1F     ani $1F
+04A5  C6 C0     adi $C0
+04A7  67        mov h, a
+04A8  D1        pop d
+04A9  C9        ret
+04AA  21 00 FF  lxi h, $FF00
+04AD  22 D5 DE  shld $DED5
+04B0  AF        xra a
+04B1  32 D2 DE  sta $DED2
+04B4  32 D3 DE  sta $DED3
+04B7  3C        inr a
+04B8  32 D4 DE  sta $DED4
+04BB  CD 53 05  call $0553
+04BE  3E 00     mvi a, $00
+04C0  C2 DB 04  jnz $04DB
+04C3  21 00 FF  lxi h, $FF00
+04C6  E5        push h
+04C7  11 DD 04  lxi d, $04DD
+04CA  0E 0C     mvi c, $0C
+04CC  1A        ldax d
+04CD  BE        cmp m
+04CE  3E 00     mvi a, $00
+04D0  C2 DA 04  jnz $04DA
+04D3  13        inx d
+04D4  23        inx h
+04D5  0D        dcr c
+04D6  C2 CC 04  jnz $04CC
+04D9  3D        dcr a
+04DA  E1        pop h
+04DB  B7        ora a
+04DC  C9        ret
+04DD  00        nop
+04DE  4F        mov c, a
+04DF  53        mov d, e
+04E0  20        .db $20
+04E1  20        .db $20
+04E2  20        .db $20
+04E3  20        .db $20
+04E4  20        .db $20
+04E5  20        .db $20
+04E6  43        mov b, e
+04E7  4F        mov c, a
+04E8  4D        mov c, l
+04E9  21 7C 06  lxi h, $067C
+04EC  3E 8C     mvi a, $8C
+04EE  CD 02 06  call $0602
+04F1  21 00 01  lxi h, $0100
+04F4  22 D5 DE  shld $DED5
+04F7  44        mov b, h
+04F8  21 10 FF  lxi h, $FF10
+04FB  0E 10     mvi c, $10
+04FD  7E        mov a, m
+04FE  B7        ora a
+04FF  CA 22 05  jz $0522
+0502  CD 29 05  call $0529
+0505  78        mov a, b
+0506  C6 04     adi $04
+0508  47        mov b, a
+0509  3A D2 DE  lda $DED2
+050C  B7        ora a
+050D  C2 00 00  jnz $0000
+0510  23        inx h
+0511  0D        dcr c
+0512  C2 FD 04  jnz $04FD
+0515  CD C6 04  call $04C6
+0518  CA 22 05  jz $0522
+051B  11 10 00  lxi d, $0010
+051E  19        dad d
+051F  C3 FB 04  jmp $04FB
+0522  50        mov d, b
+0523  21 00 01  lxi h, $0100
+0526  C3 68 02  jmp $0268
+0529  F5        push psw
+052A  E5        push h
+052B  32 D3 DE  sta $DED3
+052E  3E 01     mvi a, $01
+0530  32 D4 DE  sta $DED4
+0533  F5        push psw
+0534  CD 53 05  call $0553
+0537  CA 3F 05  jz $053F
+053A  3E FF     mvi a, $FF
+053C  32 D2 DE  sta $DED2
+053F  F1        pop psw
+0540  2A D5 DE  lhld $DED5
+0543  11 80 00  lxi d, $0080
+0546  19        dad d
+0547  22 D5 DE  shld $DED5
+054A  3C        inr a
+054B  FE 09     cpi $09
+054D  C2 30 05  jnz $0530
+0550  E1        pop h
+0551  F1        pop psw
+0552  C9        ret
+0553  C5        push b
+0554  D5        push d
+0555  21 00 00  lxi h, $0000
+0558  39        dad sp
+0559  22 D0 DE  shld $DED0
+055C  CD 8C 05  call $058C
+055F  F3        di
+0560  D3 10     out $10
+0562  F9        sphl
+0563  2A D5 DE  lhld $DED5
+0566  AF        xra a
+0567  0E 20     mvi c, $20
+0569  D1        pop d
+056A  83        add e
+056B  82        add d
+056C  73        mov m, e
+056D  23        inx h
+056E  72        mov m, d
+056F  23        inx h
+0570  D1        pop d
+0571  83        add e
+0572  82        add d
+0573  73        mov m, e
+0574  23        inx h
+0575  72        mov m, d
+0576  23        inx h
+0577  0D        dcr c
+0578  C2 69 05  jnz $0569
+057B  4F        mov c, a
+057C  3E 00     mvi a, $00
+057E  D3 10     out $10
+0580  2A D0 DE  lhld $DED0
+0583  F9        sphl
+0584  FB        ei
+0585  79        mov a, c
+0586  CD D7 05  call $05D7
+0589  D1        pop d
+058A  C1        pop b
+058B  C9        ret
+058C  3A D4 DE  lda $DED4
+058F  11 80 FF  lxi d, $FF80
+0592  21 00 04  lxi h, $0400
+0595  19        dad d
+0596  3D        dcr a
+0597  C2 95 05  jnz $0595
+059A  EB        xchg
+059B  3A D3 DE  lda $DED3
+059E  2F        cma
+059F  FE FC     cpi $FC
+05A1  D2 A6 05  jnc $05A6
+05A4  D6 10     sui $10
+05A6  D6 04     sui $04
+05A8  6F        mov l, a
+05A9  07        rlc
+05AA  07        rlc
+05AB  E6 FC     ani $FC
+05AD  67        mov h, a
+05AE  7D        mov a, l
+05AF  2E 00     mvi l, $00
+05B1  19        dad d
+05B2  07        rlc
+05B3  07        rlc
+05B4  07        rlc
+05B5  07        rlc
+05B6  E6 0C     ani $0C
+05B8  C5        push b
+05B9  4F        mov c, a
+05BA  3E 10     mvi a, $10
+05BC  B1        ora c
+05BD  C1        pop b
+05BE  C9        ret
+05BF  3A D3 DE  lda $DED3
+05C2  6F        mov l, a
+05C3  26 00     mvi h, $00
+05C5  29        dad h
+05C6  29        dad h
+05C7  29        dad h
+05C8  29        dad h
+05C9  3E F0     mvi a, $F0
+05CB  84        add h
+05CC  67        mov h, a
+05CD  3A D4 DE  lda $DED4
+05D0  3D        dcr a
+05D1  87        add a
+05D2  85        add l
+05D3  6F        mov l, a
+05D4  3E 1C     mvi a, $1C
+05D6  C9        ret
+05D7  F5        push psw
+05D8  D5        push d
+05D9  21 00 00  lxi h, $0000
+05DC  39        dad sp
+05DD  22 D0 DE  shld $DED0
+05E0  CD BF 05  call $05BF
+05E3  F3        di
+05E4  D3 10     out $10
+05E6  F9        sphl
+05E7  D1        pop d
+05E8  3E 00     mvi a, $00
+05EA  D3 10     out $10
+05EC  2A D0 DE  lhld $DED0
+05EF  F9        sphl
+05F0  FB        ei
+05F1  EB        xchg
+05F2  D1        pop d
+05F3  F1        pop psw
+05F4  BC        cmp h
+05F5  C2 FA 05  jnz $05FA
+05F8  95        sub l
+05F9  C8        rz
+05FA  3E FF     mvi a, $FF
+05FC  C9        ret
+05FD  21 B5 06  lxi h, $06B5
+0600  3E 8A     mvi a, $8A
+0602  06 02     mvi b, $02
+0604  11 E2 D8  lxi d, $D8E2
+0607  32 F7 DC  sta $DCF7
+060A  3A F7 DC  lda $DCF7
+060D  E6 7F     ani $7F
+060F  4F        mov c, a
+0610  D5        push d
+0611  7E        mov a, m
+0612  12        stax d
+0613  13        inx d
+0614  3A F7 DC  lda $DCF7
+0617  B7        ora a
+0618  F2 1E 06  jp $061E
+061B  7E        mov a, m
+061C  12        stax d
+061D  13        inx d
+061E  23        inx h
+061F  0D        dcr c
+0620  C2 11 06  jnz $0611
+0623  D1        pop d
+0624  14        inr d
+0625  05        dcr b
+0626  C2 0A 06  jnz $060A
+0629  C9        ret
+062A  F3        di
+062B  DB DB     in $DB
+062D  DB F3     in $F3
+062F  DB DB     in $DB
+0631  F3        di
+0632  DB 1B     in $1B
+0634  1B        dcx d
+0635  1A        ldax d
+0636  9C        sbb h
+0637  1A        ldax d
+0638  1B        dcx d
+0639  DB 18     in $18
+063B  18        .db $18
+063C  18        .db $18
+063D  18        .db $18
+063E  18        .db $18
+063F  18        .db $18
+0640  5A        mov e, d
+0641  7E        mov a, m
+0642  73        mov m, e
+0643  DB DB     in $DB
+0645  DB DB     in $DB
+0647  DB DB     in $DB
+0649  73        mov m, e
+064A  00        nop
+064B  01 C1 6D  lxi b, $6DC1
+064E  6D        mov l, l
+064F  61        mov h, c
+0650  61        mov h, c
+0651  C0        rnz
+0652  E3        xthl
+0653  B6        ora m
+0654  B6        ora m
+0655  B6        ora m
+0656  B7        ora a
+0657  B6        ora m
+0658  B6        ora m
+0659  E3        xthl
+065A  83        add e
+065B  DF        rst 3
+065C  D6 D6     sui $D6
+065E  96        sub m
+065F  16 D6     mvi d, $D6
+0661  96        sub m
+0662  3F        cmc
+0663  AB        xra e
+0664  BF        cmp a
+0665  C0        rnz
+0666  FF        rst 7
+0667  EF        rst 5
+0668  C4 EC FF  cnz $FFEC
+066B  FF        rst 7
+066C  80        add b
+066D  C0        rnz
+066E  7F        mov a, a
+066F  FC D5 FD  cm $FDD5
+0672  03        inx b
+0673  FF        rst 7
+0674  F7        rst 6
+0675  23        inx h
+0676  37        stc
+0677  FF        rst 7
+0678  FF        rst 7
+0679  01 03 FE  lxi b, $FE03
+067C  0F        rrc
+067D  FF        rst 7
+067E  80        add b
+067F  92        sub d
+0680  80        add b
+0681  92        sub d
+0682  80        add b
+0683  92        sub d
+0684  80        add b
+0685  92        sub d
+0686  80        add b
+0687  FF        rst 7
+0688  F0        rp
+0689  FF        rst 7
+068A  01 49 01  lxi b, $0149
+068D  49        mov c, c
+068E  01 49 01  lxi b, $0149
+0691  49        mov c, c
+0692  01 FF FE  lxi b, $FEFF
+0695  FE FF     cpi $FF
+0697  FC FC FF  cm $FFFC
+069A  81        add c
+069B  81        add c
+069C  FF        rst 7
+069D  FF        rst 7
+069E  7F        mov a, a
+069F  7F        mov a, a
+06A0  FF        rst 7
+06A1  3F        cmc
+06A2  3F        cmc
+06A3  FF        rst 7
+06A4  FE FF     cpi $FF
+06A6  FF        rst 7
+06A7  55        mov d, l
+06A8  FF        rst 7
+06A9  C0        rnz
+06AA  C7        rst 0
+06AB  C0        rnz
+06AC  FF        rst 7
+06AD  55        mov d, l
+06AE  54        mov d, h
+06AF  FF        rst 7
+06B0  03        inx b
+06B1  C6 03     adi $03
+06B3  FF        rst 7
+06B4  54        mov d, h
+06B5  C1        pop b
+06B6  20        .db $20
+06B7  0F        rrc
+06B8  01 07 E4  lxi b, $E407
+06BB  04        inr b
+06BC  07        rlc
+06BD  20        .db $20
+06BE  C1        pop b
+06BF  83        add e
+06C0  04        inr b
+06C1  F0        rp
+06C2  80        add b
+06C3  E0        rpo
+06C4  27        daa
+06C5  20        .db $20
+06C6  E0        rpo
+06C7  04        inr b
+06C8  83        add e
+06C9  01 FF 01  lxi b, $01FF
+06CC  FF        rst 7
+06CD  01 FF 01  lxi b, $01FF
+06D0  FF        rst 7
+06D1  01 80 FF  lxi b, $FF80
+06D4  80        add b
+06D5  FF        rst 7
+06D6  80        add b
+06D7  FF        rst 7
+06D8  80        add b
+06D9  FF        rst 7
+06DA  80        add b
+06DB  CD FD 05  call $05FD
+06DE  3E 82     mvi a, $82
+06E0  D3 04     out $04
+06E2  3E 10     mvi a, $10
+06E4  D3 05     out $05
+06E6  AF        xra a
+06E7  6F        mov l, a
+06E8  4F        mov c, a
+06E9  CD 1C 07  call $071C
+06EC  7B        mov a, e
+06ED  FE 55     cpi $55
+06EF  C2 00 00  jnz $0000
+06F2  CD 1C 07  call $071C
+06F5  7B        mov a, e
+06F6  FE AA     cpi $AA
+06F8  C2 00 00  jnz $0000
+06FB  CD 1C 07  call $071C
+06FE  63        mov h, e
+06FF  CD 1C 07  call $071C
+0702  7C        mov a, h
+0703  83        add e
+0704  47        mov b, a
+0705  CD 1C 07  call $071C
+0708  73        mov m, e
+0709  79        mov a, c
+070A  AB        xra e
+070B  4F        mov c, a
+070C  CD 82 03  call $0382
+070F  23        inx h
+0710  7C        mov a, h
+0711  B8        cmp b
+0712  C2 05 07  jnz $0705
+0715  CD 1C 07  call $071C
+0718  7B        mov a, e
+0719  B9        cmp c
+071A  C8        rz
+071B  C7        rst 0
+071C  16 00     mvi d, $00
+071E  DB 06     in $06
+0720  E6 20     ani $20
+0722  CA 1E 07  jz $071E
+0725  7A        mov a, d
+0726  A7        ana a
+0727  C2 33 07  jnz $0733
+072A  DB 06     in $06
+072C  E6 0F     ani $0F
+072E  5F        mov e, a
+072F  14        inr d
+0730  C3 3F 07  jmp $073F
+0733  DB 06     in $06
+0735  E6 0F     ani $0F
+0737  07        rlc
+0738  07        rlc
+0739  07        rlc
+073A  07        rlc
+073B  B3        ora e
+073C  5F        mov e, a
+073D  16 00     mvi d, $00
+073F  AF        xra a
+0740  D3 05     out $05
+0742  DB 06     in $06
+0744  E6 20     ani $20
+0746  C2 42 07  jnz $0742
+0749  3E 10     mvi a, $10
+074B  D3 05     out $05
+074D  7A        mov a, d
+074E  A7        ana a
+074F  C2 1E 07  jnz $071E
+0752  C9        ret
+0753  3E 80     mvi a, $80
+0755  D3 5F     out $5F
+0757  06 0F     mvi b, $0F
+0759  05        dcr b
+075A  C8        rz
+075B  DB 57     in $57
+075D  E6 C0     ani $C0
+075F  FE 40     cpi $40
+0761  C2 59 07  jnz $0759
+0764  B7        ora a
+0765  C9        ret
+0766  21 C9 06  lxi h, $06C9
+0769  3E 89     mvi a, $89
+076B  CD 02 06  call $0602
+076E  3E 01     mvi a, $01
+0770  CD 92 07  call $0792
+0773  3A 04 E4  lda $E404
+0776  FE E5     cpi $E5
+0778  CA 00 00  jz $0000
+077B  CD D5 07  call $07D5
+077E  3A 04 E4  lda $E404
+0781  CD 92 07  call $0792
+0784  2A 00 E4  lhld $E400
+0787  3A 04 E4  lda $E404
+078A  87        add a
+078B  87        add a
+078C  84        add h
+078D  57        mov d, a
+078E  CD 68 02  call $0268
+0791  C9        ret
+0792  3C        inr a
+0793  87        add a
+0794  4F        mov c, a
+0795  11 00 E0  lxi d, $E000
+0798  26 00     mvi h, $00
+079A  2E 00     mvi l, $00
+079C  2C        inr l
+079D  7D        mov a, l
+079E  D3 53     out $53
+07A0  7C        mov a, h
+07A1  D3 56     out $56
+07A3  AF        xra a
+07A4  D3 54     out $54
+07A6  D3 55     out $55
+07A8  3C        inr a
+07A9  D3 52     out $52
+07AB  3E 20     mvi a, $20
+07AD  D3 57     out $57
+07AF  E5        push h
+07B0  26 58     mvi h, $58
+07B2  CD D7 07  call $07D7
+07B5  E1        pop h
+07B6  06 00     mvi b, $00
+07B8  DB 50     in $50
+07BA  CD EF 07  call $07EF
+07BD  DB 58     in $58
+07BF  CD EF 07  call $07EF
+07C2  05        dcr b
+07C3  C2 B8 07  jnz $07B8
+07C6  0D        dcr c
+07C7  CA D5 07  jz $07D5
+07CA  3A 80 E0  lda $E080
+07CD  BD        cmp l
+07CE  C2 9C 07  jnz $079C
+07D1  24        inr h
+07D2  C3 9A 07  jmp $079A
+07D5  26 50     mvi h, $50
+07D7  C5        push b
+07D8  06 20     mvi b, $20
+07DA  DB 57     in $57
+07DC  E6 D9     ani $D9
+07DE  BC        cmp h
+07DF  CA ED 07  jz $07ED
+07E2  2D        dcr l
+07E3  C2 DA 07  jnz $07DA
+07E6  0B        dcx b
+07E7  78        mov a, b
+07E8  B1        ora c
+07E9  C2 DA 07  jnz $07DA
+07EC  C7        rst 0
+07ED  C1        pop b
+07EE  C9        ret
+07EF  12        stax d
+07F0  13        inx d
+07F1  7A        mov a, d
+07F2  FE E4     cpi $E4
+07F4  C0        rnz
+07F5  7B        mov a, e
+07F6  FE 80     cpi $80
+07F8  C0        rnz
+07F9  E5        push h
+07FA  2A 00 E4  lhld $E400
+07FD  EB        xchg
+07FE  E1        pop h
+07FF  C9        ret
