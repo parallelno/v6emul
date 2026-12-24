@@ -1,4 +1,6 @@
 #include <cstdio>
+#include <cstdlib>
+#include <cerrno>
 #include <iostream>
 #include <string>
 #include <format>
@@ -7,6 +9,7 @@
 #include <cstdint>
 
 #include "core/hardware.h"
+#include "core/memory.h"
 #include "core/debugger.h"
 #include "core/fdd_consts.h"
 #include "core/display.h"
@@ -57,6 +60,55 @@ namespace
 
 		return static_cast<bool>(dev::LoadFile(dev::GetExecutableDir() + path));
 	}
+
+	// Parses a non-negative hex (0x...) or decimal address.
+	auto ParseDumpAddr(const std::string& _str, size_t& _value) -> bool
+	{
+		if (_str.empty()) return false;
+
+		errno = 0;
+		char* endPtr = nullptr;
+		const long long parsed = std::strtoll(_str.c_str(), &endPtr, 0);
+		if (errno != 0 || endPtr != _str.c_str() + _str.size() || parsed < 0) return false;
+
+		_value = static_cast<size_t>(parsed);
+		return true;
+	}
+
+	// Parses the half-open dump range [start, end) from exactly two values.
+	auto ParseDumpRange(const std::string& _flag, const std::vector<std::string>& _values,
+		size_t _limit, size_t& _start, size_t& _end) -> bool
+	{
+		if (_values.size() != 2) {
+			std::cerr << std::format(
+				"Error: --{} expects either no range (full dump) or two addresses: --{} <start> <end> ([start, end), end excluded)",
+				_flag, _flag) << std::endl;
+			return false;
+		}
+
+		if (!ParseDumpAddr(_values[0], _start) || !ParseDumpAddr(_values[1], _end)) {
+			std::cerr << std::format(
+				"Error: invalid --{} range: '{}' '{}' (expected non-negative hex or decimal addresses)",
+				_flag, _values[0], _values[1]) << std::endl;
+			return false;
+		}
+
+		if (_start >= _end) {
+			std::cerr << std::format(
+				"Error: --{} range start (0x{:X}) must be less than end (0x{:X})",
+				_flag, _start, _end) << std::endl;
+			return false;
+		}
+
+		if (_end > _limit) {
+			std::cerr << std::format(
+				"Error: --{} range end (0x{:X}) exceeds the dumpable size (0x{:X})",
+				_flag, _end, _limit) << std::endl;
+			return false;
+		}
+
+		return true;
+	}
 }
 
 // ── Entry point ──────────────────────────────────────────────────────
@@ -82,8 +134,13 @@ int main(int argc, char* argv[])
 	auto runCycles = args.GetInt("run-cycles", "Run for N CPU cycles then exit", false, 0);
 	bool haltExit = args.HasFlag("halt-exit", "Stop execution when CPU executes HLT");
 	bool dumpCpu = args.HasFlag("dump-cpu", "Print CPU registers on exit");
-	bool dumpMemory = args.HasFlag("dump-memory", "Print full 64KB RAM dump on exit");
-	auto dumpRamdisk = args.GetInt("dump-ramdisk", "Print RAM-disk N (0-7) contents on exit", false, -1);
+	bool dumpMemory = args.HasFlag("dump-memory");
+	auto dumpMemoryValues = args.GetStringList("dump-memory",
+		"Print RAM dump on exit; optional half-open range [start end) within the 64K RAM (hex or decimal)",
+		false, "full 64K RAM");
+	auto dumpRamdiskValues = args.GetStringList("dump-ramdisk",
+		"Print RAM-disk N (0-7) contents on exit; optional half-open range [start end) within the 256K RAM-disk (hex or decimal)",
+		false, "full RAM-disk");
 	bool serve = args.HasFlag("serve", "Start the IPC server mode");
 	auto tcpPort = args.GetInt("tcp-port", "TCP port for IPC server (default: 9876)", false, 9876);
 	auto speed = args.GetString("speed", "Execution speed: 1%, 20%, 50%, 100%, 200%, max", false, "");
@@ -137,6 +194,45 @@ int main(int argc, char* argv[])
 	if (fddDrive < 0 || fddDrive > 3) {
 		std::cerr << std::format("Error: --fdd-drive must be 0-3, got {}", fddDrive) << std::endl;
 		return 1;
+	}
+
+	// --dump-memory [<start> <end>]
+	DumpRange dumpMemoryRange;
+	if (dumpMemory) {
+		dumpMemoryRange = {true, 0, dev::Memory::MEMORY_MAIN_LEN};
+		if (!dumpMemoryValues.empty() && !ParseDumpRange("dump-memory", dumpMemoryValues,
+			dev::Memory::MEMORY_MAIN_LEN, dumpMemoryRange.start, dumpMemoryRange.end)) {
+			return 1;
+		}
+	}
+
+	// --dump-ramdisk <N> [<start> <end>]
+	RamdiskDump dumpRamdiskRange;
+	if (!dumpRamdiskValues.empty()) {
+		if (dumpRamdiskValues.size() != 1 && dumpRamdiskValues.size() != 3) {
+			std::cerr << "Error: --dump-ramdisk expects: --dump-ramdisk <N> [<start> <end>] "
+				"([start, end) within the RAM-disk, end excluded)" << std::endl;
+			return 1;
+		}
+
+		size_t diskIdx = 0;
+		if (!ParseDumpAddr(dumpRamdiskValues[0], diskIdx) || diskIdx >= dev::Memory::RAM_DISK_MAX) {
+			std::cerr << std::format("Error: --dump-ramdisk index must be 0-{}, got '{}'",
+				dev::Memory::RAM_DISK_MAX - 1, dumpRamdiskValues[0]) << std::endl;
+			return 1;
+		}
+
+		size_t rangeStart = 0;
+		size_t rangeEnd = dev::Memory::MEMORY_RAMDISK_LEN;
+		if (dumpRamdiskValues.size() == 3) {
+			std::vector<std::string> rangeValues(dumpRamdiskValues.begin() + 1, dumpRamdiskValues.end());
+			if (!ParseDumpRange("dump-ramdisk", rangeValues, dev::Memory::MEMORY_RAMDISK_LEN,
+				rangeStart, rangeEnd)) {
+				return 1;
+			}
+		}
+
+		dumpRamdiskRange = {static_cast<int>(diskIdx), rangeStart, rangeEnd};
 	}
 
 	dev::Display::ColorFormat colorFormatEnum = dev::Display::ColorFormat::ABGR;
@@ -203,7 +299,7 @@ int main(int argc, char* argv[])
 
 	if (testMode) {
 		return RunTestMode(*hw, romPath, loadAddr, haltExit, runFrames, runCycles, dumpCpu,
-			dumpMemory, dumpRamdisk, screenshotPath);
+			dumpMemoryRange, dumpRamdiskRange, screenshotPath);
 	}
 
 	// Server mode: load ROM if provided

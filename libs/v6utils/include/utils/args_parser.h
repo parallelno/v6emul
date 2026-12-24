@@ -18,16 +18,20 @@ namespace dev
 			INT = 0,
 			DOUBLE,
 			STRING,
+			STRING_LIST,
 			END
 		};
 		const char* ArgTypeStr[static_cast<size_t>(ArgType::END)] = {
 			"int",
 			"double",
-			"string"
+			"string",
+			"string list"
 		};
 		using Required = bool;
+		// All values collected for an argument (empty for a bare flag)
+		using ArgValues = std::vector<std::string>;
 
-		std::map <ArgName, std::string> m_args;
+		std::map <ArgName, ArgValues> m_args;
 		std::set<std::string> m_knownArgs;
 		// positional (no leading '-') arguments; collected only to report them
 		// as unsupported in CheckUnknownArgs()
@@ -43,6 +47,14 @@ namespace dev
 			const bool _required = true,
 			const std::string& _defaultV = "")
 			-> const std::string;
+
+		// Returns all values passed after the argument (e.g. -arg v1 v2 v3).
+		// An empty vector is returned when the argument is missing or has no values.
+		auto GetStringList(const std::string& _arg,
+			const ArgHelp&,
+			const bool _required = true,
+			const std::string& _defaultV = "")
+			-> std::vector<std::string>;
 
 		double GetDouble(const std::string& _arg,
 			const ArgHelp&,

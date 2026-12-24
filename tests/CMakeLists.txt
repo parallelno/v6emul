@@ -107,8 +107,112 @@ add_test(
         -P ${SCREENSHOT_TEST_SCRIPT}
 )
 
-# Golden tests: run v6emul with test ROM and compare stdout to expected output
+# Dump CLI tests (--dump-memory / --dump-ramdisk ranges)
 set(GOLDEN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/golden")
+
+add_test(
+    NAME dump_cli_memory_range
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-memory;0;16"
+        -DEXPECT_EXIT=0
+        "-DEXPECT_STDOUT=MEMORY:"
+        "-DEXPECT_STDOUT2=0000: 3E 42 D3 ED 3E 00 D3 ED 76"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_memory_range_partial_row
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-memory;0x105;0x10B"
+        -DEXPECT_EXIT=0
+        "-DEXPECT_STDOUT=0100:                00 00 00 00 00 00"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_memory_full
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-memory"
+        -DEXPECT_EXIT=0
+        "-DEXPECT_STDOUT=FFF0: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_memory_bad_range_count
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-memory;16"
+        -DEXPECT_EXIT=1
+        "-DEXPECT_STDERR=expects either no range (full dump) or two addresses"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_memory_start_ge_end
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-memory;0x200;0x100"
+        -DEXPECT_EXIT=1
+        "-DEXPECT_STDERR=range start (0x200) must be less than end (0x100)"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_memory_end_out_of_bounds
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-memory;0;0x10001"
+        -DEXPECT_EXIT=1
+        "-DEXPECT_STDERR=range end (0x10001) exceeds the dumpable size (0x10000)"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_ramdisk_range
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-ramdisk;1;0x10;0x24"
+        -DEXPECT_EXIT=0
+        "-DEXPECT_STDOUT=RAMDISK 1:"
+        "-DEXPECT_STDOUT2=000020: 00 00 00 00"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_ramdisk_bad_range_count
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-ramdisk;1;0x10"
+        -DEXPECT_EXIT=1
+        "-DEXPECT_STDERR=--dump-ramdisk expects: --dump-ramdisk <N> [<start> <end>]"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_ramdisk_end_out_of_bounds
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-ramdisk;1;0;0x40001"
+        -DEXPECT_EXIT=1
+        "-DEXPECT_STDERR=range end (0x40001) exceeds the dumpable size (0x40000)"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+add_test(
+    NAME dump_cli_ramdisk_bad_index
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        "-DARGS=--rom;${GOLDEN_DIR}/test_port.bin;--load-addr;0;--halt-exit;--dump-ramdisk;8"
+        -DEXPECT_EXIT=1
+        "-DEXPECT_STDERR=--dump-ramdisk index must be 0-7, got '8'"
+        -P ${SCREENSHOT_TEST_SCRIPT}
+)
+
+# Golden tests: run v6emul with test ROM and compare stdout to expected output
 
 add_test(
     NAME golden_test_port

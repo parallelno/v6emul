@@ -93,8 +93,42 @@ stops in the middle of a frame, the image may contain a partially updated frame.
 | Flag | Type | Default | Description |
 |------|------|---------|-------------|
 | `--dump-cpu` | flag | — | Print full CPU state on exit (registers, flags, PC, SP, cycles) |
-| `--dump-memory` | flag | — | Print full 64K memory dump (hex) on exit |
-| `--dump-ramdisk <N>` | int | `-1` | Print RAM-disk N (0–7) contents on exit |
+| `--dump-memory [<start> <end>]` | flag / int list | full 64K | Print RAM dump (hex) on exit |
+| `--dump-ramdisk <N> [<start> <end>]` | int list | — | Print RAM-disk N (0–7) contents (hex) on exit |
+
+`--dump-memory` and `--dump-ramdisk` accept an optional half-open range
+`[start, end)`: `start` is included, `end` is excluded. Addresses may be
+decimal (`256`) or hexadecimal (`0x100`). Passing no range dumps the whole
+area:
+
+- `--dump-memory` — the 64 KB main RAM, valid range `0x0000`–`0x10000`.
+- `--dump-ramdisk <N>` — RAM-disk `N` (0–7), a 256 KB area (4 × 64 KB pages)
+  addressed by offsets `0x00000`–`0x40000` from the start of the disk.
+
+Dumps are printed as hex rows of 16 bytes aligned to 16-byte boundaries by the
+row address. The first and last rows may cover only part of the range; bytes
+outside the range are printed as spaces so the columns stay aligned.
+
+```
+MEMORY:
+0000: 3E 42 D3 ED 3E 00 D3 ED 76 00 00 00 00 00 00 00
+...
+```
+
+Partial range example (`--dump-memory 0x105 0x10B`):
+
+```
+MEMORY:
+0100:                00 00 00 00 00 00
+```
+
+RAM-disk rows use 6-digit offsets (`--dump-ramdisk 1 0x10 0x24`):
+
+```
+RAMDISK 1:
+000010: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+000020: 00 00 00 00
+```
 
 ### Other
 
@@ -146,6 +180,24 @@ v6emul --rom test.rom --halt-exit --dump-cpu
 
 ```bash
 v6emul --rom test.rom --run-frames 1000 --dump-cpu
+```
+
+### Dump a range of main RAM after HLT
+
+```bash
+v6emul --rom test.rom --halt-exit --dump-memory 0x100 0x200
+```
+
+### Dump a range of RAM-disk 1 after HLT
+
+```bash
+v6emul --rom test.rom --halt-exit --dump-ramdisk 1 0x10 0x40
+```
+
+### Dump the full contents of RAM-disk 0 and main RAM
+
+```bash
+v6emul --rom test.rom --halt-exit --dump-memory --dump-ramdisk 0
 ```
 
 ### Mount a floppy disk image
@@ -217,5 +269,7 @@ The exit line reports the stop reason (`HALT` or `EXIT`), the program counter, c
 - FDD image load failures print an error and exit with code 1.
 - Invalid `--fdd-drive` values (outside 0–3) print an error and exit with code 1.
 - Invalid `--frame-mode` values print an error and exit with code 1.
+- Invalid `--dump-memory` / `--dump-ramdisk` ranges (wrong number of addresses, non-numeric address, `start >= end`, or `end` past the dumpable size) print an error and exit with code 1.
+- Invalid `--dump-ramdisk` index (outside 0–7) prints an error and exits with code 1.
 - `--screenshot` without a path prints an error to stdout, followed by the help text, and exits with code 1.
 - Unsupported screenshot extensions, use without a headless stop condition, and image write failures print an error and exit with code 1.

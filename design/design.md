@@ -42,8 +42,8 @@ v6emul [OPTIONS] [ROM_FILE]
 | Flag | Output |
 |------|--------|
 | `--dump-cpu` | Full CPU state (registers, flags, PC, SP, cycles) |
-| `--dump-memory` | Full 64K memory dump (hex) |
-| `--dump-ramdisk <N>` | RAM-disk N (0–7) contents (hex) |
+| `--dump-memory [<start> <end>]` | 64K memory dump (hex); optional `[start, end)` range, default full 64K |
+| `--dump-ramdisk <N> [<start> <end>]` | RAM-disk N (0–7) contents (hex); optional `[start, end)` range, default full 256K disk |
 
 ### Other options
 

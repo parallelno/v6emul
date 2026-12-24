@@ -4,15 +4,40 @@
 #include <iostream>
 #include <format>
 #include <vector>
+#include <algorithm>
 #include <cstdint>
 
 #include "core/hardware.h"
 #include "core/memory.h"
 #include "utils/utils.h"
 
+namespace
+{
+	// Prints bytes of [_start, _end) as 16-byte rows aligned by the row address.
+	// Bytes outside the range are printed as spaces to keep columns aligned.
+	void DumpHexRange(const uint8_t* _data, size_t _dataLen,
+		size_t _start, size_t _end, int _addrWidth)
+	{
+		if (_start >= _dataLen) return;
+
+		_end = std::min(_end, _dataLen);
+		for (size_t rowAddr = _start & ~static_cast<size_t>(0xF); rowAddr < _end; rowAddr += 16) {
+			std::cout << std::format("{:0{}X}:", rowAddr, _addrWidth);
+			for (size_t addr = rowAddr; addr < rowAddr + 16; addr++) {
+				if (addr < _start || addr >= _end) {
+					std::cout << "   ";
+				} else {
+					std::cout << std::format(" {:02X}", _data[addr]);
+				}
+			}
+			std::cout << std::endl;
+		}
+	}
+}
+
 int RunTestMode(dev::Hardware& _hw, const std::string& _romPath,
 	int _loadAddr, bool _haltExit, int _runFrames, int _runCycles,
-	bool _dumpCpu, bool _dumpMemory, int _dumpRamdisk,
+	bool _dumpCpu, const DumpRange& _dumpMemory, const RamdiskDump& _dumpRamdisk,
 	const std::string& _screenshotPath)
 {
 	// Load ROM file
@@ -80,33 +105,23 @@ int RunTestMode(dev::Hardware& _hw, const std::string& _romPath,
 		std::cout << std::format("     PC={:04X} SP={:04X} CC={}", pc, sp, cc) << std::endl;
 	}
 
-	if (_dumpMemory) {
+	if (_dumpMemory.requested) {
 		auto ram = _hw.GetRam();
 		if (ram) {
 			std::cout << "MEMORY:" << std::endl;
-			for (int addr = 0; addr < 0x10000; addr += 16) {
-				std::cout << std::format("{:04X}:", addr);
-				for (int j = 0; j < 16; j++) {
-					std::cout << std::format(" {:02X}", (*ram)[addr + j]);
-				}
-				std::cout << std::endl;
-			}
+			DumpHexRange(ram->data(), dev::Memory::MEMORY_MAIN_LEN,
+				_dumpMemory.start, _dumpMemory.end, 4);
 		}
 	}
 
-	if (_dumpRamdisk >= 0 && _dumpRamdisk < static_cast<int>(dev::Memory::RAM_DISK_MAX)) {
+	if (_dumpRamdisk.idx >= 0 && _dumpRamdisk.idx < static_cast<int>(dev::Memory::RAM_DISK_MAX)) {
 		auto ram = _hw.GetRam();
 		if (ram) {
 			size_t base = dev::Memory::MEMORY_MAIN_LEN
-				+ static_cast<size_t>(_dumpRamdisk) * dev::Memory::MEMORY_RAMDISK_LEN;
-			std::cout << std::format("RAMDISK {}:", _dumpRamdisk) << std::endl;
-			for (size_t offset = 0; offset < dev::Memory::MEMORY_RAMDISK_LEN; offset += 16) {
-				std::cout << std::format("{:06X}:", offset);
-				for (int j = 0; j < 16; j++) {
-					std::cout << std::format(" {:02X}", (*ram)[base + offset + j]);
-				}
-				std::cout << std::endl;
-			}
+				+ static_cast<size_t>(_dumpRamdisk.idx) * dev::Memory::MEMORY_RAMDISK_LEN;
+			std::cout << std::format("RAMDISK {}:", _dumpRamdisk.idx) << std::endl;
+			DumpHexRange(ram->data() + base, dev::Memory::MEMORY_RAMDISK_LEN,
+				_dumpRamdisk.start, _dumpRamdisk.end, 6);
 		}
 	}
 

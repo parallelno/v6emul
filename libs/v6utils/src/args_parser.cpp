@@ -19,15 +19,16 @@ dev::ArgsParser::ArgsParser(int& _argc, char** _argv,
 			const char* nameStart = _argv[i] + 1;
 			if (*nameStart == '-') nameStart++; // handle --param style
 			const std::string paramName = nameStart;
-			std::string value;
+			ArgValues values;
 
-			if (i + 1 < argc && _argv[i+1][0] != '-')
+			// collect all values following the parameter up to the next parameter
+			while (i + 1 < argc && _argv[i+1][0] != '-')
 			{
 				i++;
-				value = _argv[i];
+				values.emplace_back(_argv[i]);
 			}
 
-			m_args.emplace(paramName, value);
+			m_args.emplace(paramName, std::move(values));
 		}
 		else
 		{
@@ -56,6 +57,22 @@ auto dev::ArgsParser::GetString(const std::string& _arg,
 		return _defaultV;
 	}
 
+	return m_args[_arg][0];
+}
+
+auto dev::ArgsParser::GetStringList(const std::string& _arg,
+	const ArgHelp& _help, const bool _required, const std::string& _defaultV)
+	-> std::vector<std::string>
+{
+	m_knownArgs.insert(_arg);
+	AddParamToHelp(_arg, ArgType::STRING_LIST, _required, _defaultV, _help);
+
+	if (!m_args.contains(_arg) || m_args[_arg].empty())
+	{
+		if (_required) ArgsParser::RequirementMsg(_arg);
+		return {};
+	}
+
 	return m_args[_arg];
 }
 
@@ -71,7 +88,7 @@ double dev::ArgsParser::GetDouble(const std::string& _arg,
 		return _defaultV;
 	}
 
-	return strtod(m_args[_arg].c_str(), nullptr);
+	return strtod(m_args[_arg][0].c_str(), nullptr);
 }
 
 int dev::ArgsParser::GetInt(const std::string& _arg,
@@ -85,7 +102,7 @@ int dev::ArgsParser::GetInt(const std::string& _arg,
 		if (_required) ArgsParser::RequirementMsg(_arg);
 		return _defaultV;
 	}
-	return static_cast<int>(strtol(m_args[_arg].c_str(), nullptr, 0));
+	return static_cast<int>(strtol(m_args[_arg][0].c_str(), nullptr, 0));
 }
 
 void dev::ArgsParser::AddDescriptionToHelp(const std::string& _description)
@@ -103,7 +120,7 @@ void dev::ArgsParser::AddParamToHelp(const std::string& _arg,
 	std::string defaultStr;
 	if (_type == ArgType::DOUBLE) defaultStr = std::to_string(std::any_cast<double>(_default));
 	if (_type == ArgType::INT) defaultStr = std::to_string(std::any_cast<int>(_default));
-	if (_type == ArgType::STRING) defaultStr = std::any_cast<std::string>(_default);
+	if (_type == ArgType::STRING || _type == ArgType::STRING_LIST) defaultStr = std::any_cast<std::string>(_default);
 
 	m_help += std::format("-{} \n\ttype: {}, required: {}, default: {}\n{}\n\n",
 		_arg,

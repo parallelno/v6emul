@@ -459,8 +459,8 @@ Options:
   --run-frames <N>      Run for N frames then exit
   --run-cycles <N>      Run for N CPU cycles then exit
   --dump-cpu            Print full CPU state on exit (registers, flags, PC, SP, cycles)
-  --dump-memory         Print full 64K memory dump on exit (hex)
-  --dump-ramdisk <N>    Print RAM-disk N (0–7) contents on exit (hex)
+  --dump-memory [<start> <end>]       Print 64K memory dump on exit (hex), optional [start, end)
+  --dump-ramdisk <N> [<start> <end>]  Print RAM-disk N (0–7) contents on exit (hex), optional [start, end)
   --load-addr <ADDR>    ROM load address in hex (default: 0x0100)
   --tcp-port <PORT>     TCP port for IPC server (default: 9876)
   --speed <SPEED>       Execution speed: 1%, 20%, 50%, 100%, 200%, max
