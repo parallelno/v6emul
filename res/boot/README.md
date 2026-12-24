@@ -54,7 +54,7 @@ as an empty program.
 To package such an image with a `v6fdd` build supporting stock boot:
 
 ```text
-v6fdd --stock-boot game.rom -i LEVEL.BIN -o game.fdd
+v6fdd --boot game.rom -i LEVEL.BIN -o game.fdd
 ```
 
 `game.rom` is the application, not the machine firmware. `-i` adds
