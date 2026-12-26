@@ -5,7 +5,11 @@
 #include <format>
 #include <vector>
 #include <algorithm>
+#include <charconv>
+#include <cmath>
 #include <cstdint>
+#include <string_view>
+#include <unordered_map>
 
 #include "core/hardware.h"
 #include "core/memory.h"
@@ -13,6 +17,110 @@
 
 namespace
 {
+	int GetKeyCode(std::string_view name)
+	{
+		using enum dev::KeyCode;
+		static const std::unordered_map<std::string_view, dev::KeyCode> names = {
+			{"SPACE", SPACE}, {"ENTER", RETURN}, {"RETURN", RETURN}, {"TAB", TAB},
+			{"BACKSPACE", BACKSPACE}, {"ESC", ESCAPE}, {"ESCAPE", ESCAPE},
+			{"SHIFT", LSHIFT}, {"LSHIFT", LSHIFT}, {"RSHIFT", RSHIFT},
+			{"CTRL", LCTRL}, {"LCTRL", LCTRL}, {"ALT", LALT}, {"LALT", LALT},
+			{"RALT", RALT}, {"LGUI", LGUI},
+			{"AU", UP}, {"UP", UP}, {"AD", DOWN}, {"DOWN", DOWN},
+			{"AL", LEFT}, {"LEFT", LEFT}, {"AR", RIGHT}, {"RIGHT", RIGHT},
+			{"F1", F1}, {"F2", F2}, {"F3", F3}, {"F4", F4},
+			{"F5", F5}, {"F6", F6}, {"F7", F7}, {"F8", F8},
+			{"MINUS", MINUS}, {"PLUS", PLUS}, {"LBRACKET", LBRACKET}, {"RBRACKET", RBRACKET},
+			{"BACKSLASH", BACKSLASH}, {"SEMICOLON", SEMICOLON}, {"APOSTROPHE", APOSTROPHE},
+			{"GRAVE", GRAVE}, {"COMMA", COMMA}, {"PERIOD", PERIOD}, {"SLASH", SLASH},
+		};
+		if (name.size() == 5 && name.starts_with("NUM_") && name[4] >= '0' && name[4] <= '9') {
+			return name[4];
+		}
+		if (name.size() == 1 && ((name[0] >= 'A' && name[0] <= 'Z') ||
+			(name[0] >= '0' && name[0] <= '9'))) return name[0];
+		if (auto it = names.find(name); it != names.end()) return static_cast<int>(it->second);
+		return 0;
+	}
+
+	bool ParseKeystrokes(std::string sequence, nlohmann::json& steps)
+	{
+		std::erase_if(sequence, [](char c) { return std::string_view(" \t\r\n").find(c) != std::string_view::npos; });
+		for (auto& c : sequence) {
+			if (c >= 'a' && c <= 'z') c -= 'a' - 'A';
+		}
+
+		constexpr uint64_t tapCycles = dev::CpuI8080::CLOCK / dev::Display::FRAMES_PER_SECOND;
+		std::string_view rest = sequence;
+		for (size_t step = 1; ; ++step) {
+			const auto fail = [step](const auto& error) {
+				std::cerr << std::format("Error: --keystrokes step {}: {}\n", step, error);
+				return false;
+			};
+			if (rest.empty() || rest.front() == ',') return fail("empty step");
+
+			std::string_view keys;
+			std::string_view duration;
+			bool hasDuration = false;
+			size_t end;
+			const bool chord = rest.front() == '[';
+			if (chord) {
+				const auto close = rest.find(']');
+				if (close == std::string_view::npos) return fail("missing ']' in key group");
+				keys = rest.substr(1, close - 1);
+				end = rest.find(',', close + 1);
+				duration = rest.substr(close + 1, end == std::string_view::npos ? end : end - close - 1);
+				hasDuration = !duration.empty();
+				if (duration.starts_with(':')) duration.remove_prefix(1);
+			} else {
+				end = rest.find(',');
+				const auto item = rest.substr(0, end);
+				const auto colon = item.find(':');
+				if (colon != std::string_view::npos) {
+					keys = item.substr(0, colon);
+					if (keys.empty()) return fail("missing key before ':'");
+					duration = item.substr(colon + 1);
+					hasDuration = true;
+				} else if (std::string_view("0123456789.+-").find(item.front()) != std::string_view::npos) {
+					duration = item;
+					hasDuration = true;
+				} else {
+					keys = item;
+				}
+			}
+
+			std::vector<int> codes;
+			if (chord || !keys.empty()) {
+				for (;;) {
+					const auto comma = keys.find(',');
+					const auto name = keys.substr(0, comma);
+					if (name.empty()) return fail("empty key in key group");
+					const auto code = GetKeyCode(name);
+					if (!code) return fail(std::format("unknown key '{}'", name));
+					if (std::find(codes.begin(), codes.end(), code) == codes.end()) codes.push_back(code);
+					if (comma == std::string_view::npos) break;
+					keys.remove_prefix(comma + 1);
+				}
+			}
+
+			uint64_t cycles = tapCycles;
+			if (hasDuration) {
+				double seconds = 0;
+				const auto* last = duration.data() + duration.size();
+				const auto [ptr, ec] = std::from_chars(duration.data(), last, seconds, std::chars_format::fixed);
+				const auto requested = seconds * dev::CpuI8080::CLOCK;
+				if (ec != std::errc{} || ptr != last || !(requested > 0 && requested < 0x1p63)) {
+					return fail(std::format("invalid duration '{}' (expected positive decimal seconds)", duration));
+				}
+				cycles = static_cast<uint64_t>(std::ceil(requested));
+			}
+			steps.push_back({{"keys", codes}, {"cycles", cycles}});
+			if (!hasDuration) steps.push_back({{"keys", nlohmann::json::array()}, {"cycles", tapCycles}});
+			if (end == std::string_view::npos) return true;
+			rest.remove_prefix(end + 1);
+		}
+	}
+
 	// Prints bytes of [_start, _end) as 16-byte rows aligned by the row address.
 	// Bytes outside the range are printed as spaces to keep columns aligned.
 	void DumpHexRange(const uint8_t* _data, size_t _dataLen,
@@ -38,8 +146,11 @@ namespace
 int RunTestMode(dev::Hardware& _hw, const std::string& _romPath,
 	int _loadAddr, bool _haltExit, int _runFrames, int _runCycles,
 	bool _dumpCpu, const DumpRange& _dumpMemory, const RamdiskDump& _dumpRamdisk,
-	const std::string& _screenshotPath)
+	const std::string& _screenshotPath, const std::string* _keystrokes)
 {
+	auto keySteps = nlohmann::json::array();
+	if (_keystrokes && !ParseKeystrokes(*_keystrokes, keySteps)) return 1;
+
 	// Load ROM file
 	std::vector<uint8_t> romData;
 	if (!_romPath.empty()) {
@@ -71,8 +182,9 @@ int RunTestMode(dev::Hardware& _hw, const std::string& _romPath,
 	// Run headless with stop conditions
 	nlohmann::json headlessJ = {
 		{"haltExit", _haltExit},
-		{"maxFrames", static_cast<uint64_t>(_runFrames)},
-		{"maxCycles", static_cast<uint64_t>(_runCycles)}
+		{"maxFrames", static_cast<uint64_t>(std::max(0, _runFrames))},
+		{"maxCycles", static_cast<uint64_t>(std::max(0, _runCycles))},
+		{"keySteps", std::move(keySteps)}
 	};
 	auto result = _hw.Request(dev::Hardware::Req::RUN_HEADLESS, headlessJ);
 

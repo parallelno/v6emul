@@ -13,7 +13,7 @@ v6emul operates in one of three modes depending on the flags provided:
 | Mode | Trigger | Behavior |
 |------|---------|----------|
 | **Banner** | No mode flags | Prints usage hint and exits |
-| **Test** | `--halt-exit`, `--run-frames`, or `--run-cycles` | Loads ROM, runs headlessly, prints results to stdout, exits |
+| **Test** | `--halt-exit`, `--run-frames`, `--run-cycles`, or `--keystrokes` | Loads ROM, runs headlessly, prints results to stdout, exits |
 | **Server** | `--serve` | Starts TCP IPC server, runs emulation, accepts client connections |
 
 ## Options
@@ -59,6 +59,35 @@ Any other value is treated as an explicit file path. Preset paths are resolved r
 
 Server mode leaves stdout unbuffered so redirected consumers receive server diagnostics and Lua `print()` output while emulation is running.
 
+### Debug Keyboard Input (Test Mode)
+
+| Flag | Type | Default | Description |
+|------|------|---------|-------------|
+| `--keystrokes <sequence>` | string | *(none)* | Play a sequence of keys and pauses in emulated time. Pass it directly as one quoted argument, not a filename. |
+
+```bash
+v6emul --rom game.rom --keystrokes "W:5, 10, AR:.250, [AU, AR]1, [Shift, W]:.5, Enter"
+```
+
+Steps are comma-separated. Whitespace and key-name case are ignored.
+
+- `W:5` holds W for five emulated seconds. Durations are positive decimal seconds; `.250` is valid.
+- `10` waits ten seconds with no keys held.
+- `[Shift,W]:.5` holds both keys together for half a second. A chord can also use `[AU,AR]1` without the colon.
+- `Enter` (or `[Shift,W]`) taps the key or chord for 20 ms, followed by 20 ms with no keys held. For separate timed presses of the same key, put a pause between them.
+
+Keys include `A`–`Z`, `NUM_0`–`NUM_9`, `Space`, `Enter`, `Tab`, `Backspace`,
+`Esc`, `Shift`, `Ctrl`, `Alt`, `F1`–`F8`, and `Up` (`AU`), `Down` (`AD`),
+`Left` (`AL`), and `Right` (`AR`). Use `NUM_1` rather than `1` for a digit tap;
+a number on its own is always a pause.
+
+Playback begins when the headless run starts, after loading startup files.
+Timing is independent of `--speed` and rounded to instruction boundaries.
+Without an explicit stop flag, the run ends when the sequence finishes.
+With one, that stop condition controls the run: it may cut playback short or
+let execution continue after the last key is released. `--keystrokes` cannot
+be combined with `--serve`.
+
 ### Screenshot (Test Mode)
 
 | Flag | Type | Default | Description |
@@ -66,7 +95,7 @@ Server mode leaves stdout unbuffered so redirected consumers receive server diag
 | `--screenshot <path>` | string | *(none)* | Store a screenshot in a file on exit; the format is selected by the extension |
 
 `--screenshot` writes one image after a headless run stops through `--halt-exit`,
-`--run-frames`, or `--run-cycles`. It is not available in server-only mode.
+`--run-frames`, `--run-cycles`, or the end of a `--keystrokes` sequence. It is not available in server-only mode.
 Supported extensions are `.bmp` and `.jpg` (case-insensitive); `.jpeg` is not
 accepted. JPEG images are written with quality 90. Existing files are
 overwritten. The parent directory must already exist.

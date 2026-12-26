@@ -1099,11 +1099,36 @@ auto dev::Hardware::RunHeadless(const nlohmann::json& _dataJ) -> nlohmann::json
 	const bool haltExit = _dataJ.value("haltExit", false);
 	const uint64_t maxFrames = _dataJ.value("maxFrames", uint64_t(0));
 	const uint64_t maxCycles = _dataJ.value("maxCycles", uint64_t(0));
+	const auto keySteps = _dataJ.value("keySteps", nlohmann::json::array());
+	const bool stopAtSequenceEnd = !keySteps.empty() && !haltExit && maxFrames == 0 && maxCycles == 0;
+	auto step = keySteps.begin();
+	uint64_t stepStart = 0;
+	uint64_t stepCycles = 0;
+	const auto applyKeys = [this](const nlohmann::json& keys, KeyAction action) {
+		for (const auto& key : keys) {
+			m_keyboard.KeyHandling(key.get<int>(), static_cast<int>(action));
+		}
+	};
 
 	const auto startCC = m_cpu.GetCC();
 	const auto startFrame = m_display.GetFrameNum();
 
 	while (true) {
+		if (step != keySteps.end()) {
+			const auto elapsed = m_cpu.GetCC() - startCC;
+			if (stepCycles != 0 && elapsed - stepStart >= stepCycles) {
+				applyKeys((*step)["keys"], KeyAction::KEY_UP);
+				++step;
+				stepCycles = 0;
+				if (step == keySteps.end() && stopAtSequenceEnd) break;
+			}
+			if (step != keySteps.end() && stepCycles == 0) {
+				stepStart = elapsed;
+				stepCycles = (*step)["cycles"].get<uint64_t>();
+				applyKeys((*step)["keys"], KeyAction::KEY_DOWN);
+			}
+		}
+
 		// Execute one instruction
 		m_memory.DebugInit();
 		do {
@@ -1121,6 +1146,7 @@ auto dev::Hardware::RunHeadless(const nlohmann::json& _dataJ) -> nlohmann::json
 		// Check frame limit
 		if (maxFrames > 0 && (m_display.GetFrameNum() - startFrame) >= maxFrames) break;
 	}
+	if (step != keySteps.end()) applyKeys((*step)["keys"], KeyAction::KEY_UP);
 
 	auto elapsedCC = m_cpu.GetCC() - startCC;
 	auto elapsedFrames = m_display.GetFrameNum() - startFrame;

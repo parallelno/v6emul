@@ -25,4 +25,4 @@ struct RamdiskDump
 int RunTestMode(dev::Hardware& hw, const std::string& romPath,
 	int loadAddr, bool haltExit, int runFrames, int runCycles,
 	bool dumpCpu, const DumpRange& dumpMemory, const RamdiskDump& dumpRamdisk,
-	const std::string& screenshotPath);
+	const std::string& screenshotPath, const std::string* keystrokes);

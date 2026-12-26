@@ -150,6 +150,13 @@ int main(int argc, char* argv[])
 	auto screenshotPath = args.GetString("screenshot",
 		"Store a screenshot in a file on exit; format is selected by the extension (.bmp or .jpg)",
 		false, "");
+	const auto keystrokes = args.GetStringList("keystrokes",
+		"Play one quoted headless sequence, e.g. \"W:5,10,AR:.250,[AU,AR]1,Enter\"",
+		false, "");
+	const bool keystrokesRequested = args.HasFlag("keystrokes");
+	if (keystrokesRequested && keystrokes.empty()) {
+		args.RequirementMsg("keystrokes");
+	}
 	const bool screenshotRequested = args.HasFlag("screenshot");
 	if (screenshotRequested && screenshotPath.empty()) {
 		args.RequirementMsg("screenshot");
@@ -160,11 +167,16 @@ int main(int argc, char* argv[])
 	if (args.HasFlag("help") || args.HasFlag("h")) return 0;
 	if (serve) std::setvbuf(stdout, nullptr, _IONBF, 0);
 
-	bool testMode = haltExit || runFrames > 0 || runCycles > 0;
+	if (keystrokesRequested && (serve || keystrokes.size() != 1)) {
+		std::cerr << "Error: --keystrokes expects one quoted sequence and cannot be used with --serve\n";
+		return 1;
+	}
+
+	bool testMode = haltExit || runFrames > 0 || runCycles > 0 || keystrokesRequested;
 
 	if (screenshotRequested) {
 		if (!testMode) {
-			std::cerr << "Error: --screenshot requires --halt-exit, --run-frames, or --run-cycles"
+			std::cerr << "Error: --screenshot requires --halt-exit, --run-frames, or --run-cycles (or --keystrokes)"
 				<< std::endl;
 			return 1;
 		}
@@ -180,7 +192,8 @@ int main(int argc, char* argv[])
 	// Banner mode: no flags at all
 	if (!testMode && !serve) {
 		std::cout << std::format(
-			"{}\nUse --serve to start the IPC server, or\n    --rom <file> with --halt-exit, --run-frames, or --run-cycles for test mode.",
+			"{}\nUse --serve to start the IPC server, or\n"
+			"    --halt-exit, --run-frames, --run-cycles, or --keystrokes for test mode.",
 			APP_TITLE) << std::endl << std::endl;
 		return 0;
 	}
@@ -299,7 +312,8 @@ int main(int argc, char* argv[])
 
 	if (testMode) {
 		return RunTestMode(*hw, romPath, loadAddr, haltExit, runFrames, runCycles, dumpCpu,
-			dumpMemoryRange, dumpRamdiskRange, screenshotPath);
+			dumpMemoryRange, dumpRamdiskRange, screenshotPath,
+			keystrokesRequested ? &keystrokes.front() : nullptr);
 	}
 
 	// Server mode: load ROM if provided

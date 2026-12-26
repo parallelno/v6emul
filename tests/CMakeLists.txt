@@ -262,6 +262,16 @@ endif()
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+add_test(
+    NAME keystrokes_cli
+    COMMAND ${CMAKE_COMMAND}
+        -DCMD=$<TARGET_FILE:v6emul>
+        -DPYTHON=${Python3_EXECUTABLE}
+        -DROM=${CMAKE_CURRENT_BINARY_DIR}/keystrokes_cli.bin
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/run_keystrokes_cli.cmake
+)
+set_tests_properties(keystrokes_cli PROPERTIES TIMEOUT 30)
+
 if(WIN32)
     set(V6ASM_NAMES v6asm.exe v6asm)
 else()
