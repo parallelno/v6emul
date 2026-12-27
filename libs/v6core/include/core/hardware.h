@@ -39,7 +39,7 @@ namespace dev
 		IO m_io;
 		Display m_display;
 		TimerI8253 m_timer;
-		SoundAY8910 m_ay;
+		TurboSound m_ay;
 		AYWrapper m_aywrapper;
 		Audio m_audio;
 		Fdc1793 m_fdc;
@@ -51,7 +51,7 @@ namespace dev
 			Display::Update display;
 			Keyboard::State keyboard;
 			TimerI8253 timer;
-			SoundAY8910 ay;
+			TurboSound ay;
 			AYWrapper::State ayWrapper;
 			Audio::State audio;
 			Fdc1793::State fdc;

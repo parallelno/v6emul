@@ -60,6 +60,46 @@ struct TestHW {
     nlohmann::json resJ;
 };
 
+static void test_turbosound_ports() {
+    TestHW t;
+    t.loadAndRun({
+        0x3E, 0x0E, 0xD3, 0x15,  // Default chip, register 14
+        0x3E, 0xFF, 0xD3, 0x14,
+        0x3E, 0xFF, 0xD3, 0x15,  // Second chip
+        0x3E, 0x0E, 0xD3, 0x15,
+        0x3E, 0xFE, 0xD3, 0x14,
+        0x3E, 0x0F, 0xD3, 0x15,  // Leave second chip on register 15
+        0x3E, 0xFE, 0xD3, 0x15,
+        0xDB, 0x14, 0xD3, 0xED,
+        0x3E, 0xFF, 0xD3, 0x15,
+        0xDB, 0x15, 0xD3, 0xED,
+        0x3E, 0x0E, 0xD3, 0x15,
+        0xDB, 0x14, 0xD3, 0xED,
+        0x76
+    }, true);
+    const std::vector<uint8_t> expected{0xFF, 0x0F, 0xFE};
+    ASSERT_TRUE(t.portOutputs == expected);
+}
+
+static void test_turbosound_audio() {
+    TurboSound ay;
+    AYWrapper wrapper(ay);
+    auto enableChannel = [&]() {
+        ay.Write(1, 7);
+        ay.Write(0, 0x3F);
+        ay.Write(1, 8);
+        ay.Write(0, 15);
+    };
+    enableChannel();
+    ASSERT_EQ(wrapper.Clock(14), 1.0f / 3);
+    ay.Write(1, 0xFF);
+    enableChannel();
+    ASSERT_EQ(wrapper.Clock(14), 2.0f / 3);
+    wrapper.Reset();
+    ASSERT_EQ(wrapper.Clock(1), 0.0f);
+    ASSERT_EQ(wrapper.Clock(14), 0.0f);
+}
+
 // Test: Simple HLT
 static void test_hlt_basic() {
     TestHW t;
@@ -197,6 +237,8 @@ int main()
     test_hlt_basic();
     test_nop_hlt();
     test_port_output();
+    test_turbosound_ports();
+    test_turbosound_audio();
     test_arithmetic();
     test_memory_sta_lda();
     test_call_ret();

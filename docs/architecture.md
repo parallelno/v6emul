@@ -46,7 +46,8 @@ Two threads with strict ownership:
 | `IO` | `core/io.h` | I/O port dispatch. 8255 PPI. 16-color palette. Display mode switching. Keyboard scanning. FDC routing. |
 | `TimerI8253` | `core/timer_i8253.h` | i8253 PIT — 3 counters, modes 0–5. |
 | `SoundAY8910` | `core/sound_ay8910.h` | AY-3-8910 sound chip. Tone generators, noise, envelope. |
-| `Audio` | `core/audio.h` | Mixes timer + AY + beeper. Downsamples 1.5 MHz → 50 KHz. Ring buffer output. |
+| `TurboSound` | `core/sound_ay8910.h` | Two AY chips, both clocked and summed. On port `0x15`, `0xFE` selects the first chip (reset default), `0xFF` the second, and `0x00`–`0x0F` select a register. Each chip retains its register selection. Port `0x14` reads/writes data on the selected chip. |
+| `Audio` | `core/audio.h` | Mixes timer + TurboSound + beeper. Downsamples 1.5 MHz → 50 KHz. Ring buffer output. |
 | `Fdc1793` | `core/fdc_wd1793.h` | WD1793 floppy disk controller. Up to 4 drives. |
 | `Keyboard` | `core/keyboard.h` | Abstract `KeyCode` enum → 8-row scan matrix. |
 | `Scripts` | `core/scripts.h` | LuaJIT scripting engine for debug automation. |
