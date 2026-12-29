@@ -110,7 +110,7 @@ Speed options: 1%, 20%, 50%, 100%, 200%, max (no delay).
 
 The rasterizer runs **cycle-accurately** — `Display::Rasterize()` is called every machine cycle (4 pixels per call). This enables pixel-perfect rendering of:
 
-- Mid-scanline palette changes
+- Mid-scanline palette writes at tick 19 by default, with port B mode and border changes at ticks 8 and 40 respectively (12 MHz ticks from the third machine cycle of OUT)
 - Mid-scanline scroll register commits
 - Border colors
 - MODE_256 and MODE_512 display modes
@@ -120,6 +120,8 @@ Frame buffer: 768 × 312 pixels, ABGR format (4 bytes/pixel). Delivered to front
 ## Floppy Disk Controller
 
 The `Fdc1793` class emulates the **KR1818WG93** (Soviet WD1793 clone):
+
+Type I commands such as SEEK move the head immediately but report BUSY on the first status read. Polling READY also consumes this pending transition.
 
 - 4 drives max
 - Disk geometry: 2 sides × 82 tracks × 5 sectors/track × 1024 bytes/sector = **819,200 bytes** per disk

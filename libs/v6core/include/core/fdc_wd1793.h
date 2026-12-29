@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <functional>
@@ -72,7 +73,7 @@ namespace dev
 		struct State {
 			uint8_t regs[5], drive, side, track, lastS, irq, wait, command;
 			int length, disk, pointerDisk, pointerOffset;
-			bool headerPointer;
+			bool headerPointer, type1Busy;
 			struct Disk { uint8_t header[6]; bool updated; size_t reads, writes; } disks[DRIVES_MAX];
 		};
 		State GetState() const;
@@ -92,6 +93,7 @@ namespace dev
 		uint8_t m_irq	= 0;// 0x80: IRQ pending, 0x40: DRQ pending
 		uint8_t m_wait	= 0;// Expiration counter
 		uint8_t m_cmd	= 0;// Last command
+		bool m_type1Busy = false;
 
 		int m_rwLen = 0;	// The length of the transfered data
 

@@ -8,7 +8,7 @@
 auto dev::Fdc1793::GetState() const -> State
 {
 	State state{{}, m_drive, m_side, m_track, m_lastS, m_irq, m_wait, m_cmd,
-		m_rwLen, m_disk ? static_cast<int>(m_disk - m_disks) : -1, -1, 0, false};
+		m_rwLen, m_disk ? static_cast<int>(m_disk - m_disks) : -1, -1, 0, false, m_type1Busy};
 	std::copy_n(m_regs, 5, state.regs);
 	const auto ptr = reinterpret_cast<uintptr_t>(m_ptr);
 	for (int i = 0; i < DRIVES_MAX; ++i) {
@@ -32,6 +32,7 @@ void dev::Fdc1793::Restore(const State& state)
 	std::copy_n(state.regs, 5, m_regs);
 	m_drive = state.drive; m_side = state.side; m_track = state.track; m_lastS = state.lastS;
 	m_irq = state.irq; m_wait = state.wait; m_cmd = state.command; m_rwLen = state.length;
+	m_type1Busy = state.type1Busy;
 	m_disk = state.disk < 0 ? nullptr : &m_disks[state.disk];
 	m_ptr = state.pointerDisk < 0 ? nullptr : (state.headerPointer ? m_disks[state.pointerDisk].header
 		: m_disks[state.pointerDisk].data) + state.pointerOffset;
@@ -188,6 +189,7 @@ void dev::Fdc1793::Reset()
 	m_rwLen = 0;
 	m_wait = 0;
 	m_cmd = 0xD0;
+	m_type1Busy = false;
 }
 
 
@@ -198,9 +200,14 @@ uint8_t dev::Fdc1793::Read(Port _reg)
 	switch (_reg)
 	{
 	case Port::STATUS:
-		_reg = static_cast<Port>(m_regs[0]);
-		// If no disk present, set F_NOTREADY
-		if (!m_disk) _reg = static_cast<Port>((int)_reg | F_NOTREADY);
+	{
+		uint8_t status = m_regs[0];
+		if (!m_disk) status |= F_NOTREADY;
+		// Head movement is instantaneous, but loaders poll for both edges of BUSY.
+		if (m_type1Busy) {
+			status |= F_BUSY;
+			m_type1Busy = false;
+		}
 		if ((m_cmd < 0x80) || (m_cmd == 0xD0))
 		{
 			// Keep flipping F_INDEX bit as the disk rotates (Sam Coupe)
@@ -211,7 +218,8 @@ uint8_t dev::Fdc1793::Read(Port _reg)
 			// When reading status, clear all bits but F_BUSY and F_NOTREADY
 			m_regs[0] &= F_BUSY | F_NOTREADY | F_READONLY | F_DRQ;
 		}
-		return((int)_reg);
+		return status;
+	}
 	case Port::TRACK: [[fallthrough]];
 	case Port::SECTOR:
 		return(m_regs[(int)_reg]); // Return track/sector numbers
@@ -235,6 +243,7 @@ uint8_t dev::Fdc1793::Read(Port _reg)
 		}
 		return(m_regs[(int)_reg]);
 	case Port::READY:
+		m_type1Busy = false;
 		// After some idling, stop read/write operations
 		if (m_wait)
 			if (!--m_wait)
@@ -266,6 +275,7 @@ uint8_t dev::Fdc1793::Write(const Port _reg, uint8_t _val)
 		{
 			// Reset any executing command
 			m_rwLen = 0;
+			m_type1Busy = false;
 			m_cmd = 0xD0;
 			// Either reset BUSY flag or reset all flags if BUSY=0
 			if (m_regs[0] & F_BUSY)
@@ -282,6 +292,7 @@ uint8_t dev::Fdc1793::Write(const Port _reg, uint8_t _val)
 		 // Reset status register
 		m_regs[0] = 0x00;
 		m_cmd = _val;
+		m_type1Busy = _val < 0x80;
 		// hadling the rest commands
 		switch (_val & 0xF0)
 		{

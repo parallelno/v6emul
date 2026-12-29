@@ -20,10 +20,10 @@ namespace dev
 		// this timing is based on the 12 MHz clock (equivalent to the number of pixels in 512 mode)
 		// it's calculated from the start of the third machine cycle (4 cpu cycles each)
 		static constexpr int OUT_COMMIT_TIME = 1;
-		// determines when the color sent from the port is stored in the palette memory
-		// this timing is based on the 12 MHz clock (equivalent to the number of pixels in 512 mode)
-		// it's calculated from the start of the third machine cycle (4 cpu cycles each)
-		static constexpr int PALETTE_COMMIT_TIME = 5;
+		// Emu80's Vector OUT timestamp is 24 ticks into our raster phase.
+		static constexpr int VIDEO_OUT_PHASE = 24;
+		static constexpr int PALETTE_COMMIT_TIME = VIDEO_OUT_PHASE - 5;
+		static constexpr int BORDER_COMMIT_TIME = VIDEO_OUT_PHASE + 16;
 		static constexpr int DISPLAY_MODE_COMMIT_TIME = 2 * 4;
 
 	public:
@@ -78,7 +78,7 @@ namespace dev
 
 			int8_t outCommitTimer		: 8; // in pixels (12Mhz clock)
 			int8_t paletteCommitTimer	: 8; // in pixels (12Mhz clock)
-			int8_t displayModeTimer		: 8; // in pixels (12Mhz clock)
+			int8_t portBTimer			: 8; // mode and border share the same OUT
 
 			uint8_t joy0 : 8;
 			uint8_t joy1 : 8;
@@ -135,8 +135,9 @@ namespace dev
 		inline auto GetRusLat() const -> uint32_t { return m_state.ruslat; }
 		inline auto GetRusLatHistory() const -> uint32_t { return m_state.ruslatHistory; }
 		inline auto GetDisplayMode() const -> bool { return m_state.displayMode; };
-		inline auto GetOutCommitTimer() const -> int { return m_state.outCommitTimer; };
-		inline auto GetPaletteCommitTimer() const -> int { return m_state.paletteCommitTimer; };
+		inline bool HasPendingOutput() const {
+			return m_state.outCommitTimer > 0 || m_state.paletteCommitTimer > 0 || m_state.portBTimer > 0;
+		}
 		inline auto GetPaletteCommitTime() const -> int { return m_paletteCommitTime; };
 		inline void SetPaletteCommitTime(const int _paletteCommitTime) { m_paletteCommitTime = _paletteCommitTime; };
 		inline void SetPaletteEntry(const uint8_t _idx, const uint8_t _hwColor) { m_state.palette.bytes[_idx] = _hwColor; };

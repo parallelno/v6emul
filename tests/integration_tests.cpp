@@ -60,6 +60,63 @@ struct TestHW {
     nlohmann::json resJ;
 };
 
+static void test_video_output_timing() {
+    auto memory = std::make_unique<dev::Memory>("", "", true);
+    dev::Keyboard keyboard;
+    dev::TimerI8253 timer;
+    TurboSound ay;
+    auto fdc = std::make_unique<dev::Fdc1793>();
+    dev::IO io(keyboard, *memory, timer, ay, *fdc);
+    auto display = std::make_unique<dev::Display>(*memory, io);
+    display->SetFrameMode(dev::Display::FrameMode::FULL);
+    display->SetColorFormat(dev::Display::ColorFormat::ABGR);
+    while (display->GetRasterLine() == 0) display->Rasterize();
+    io.SetPaletteEntry(3, 0xae);
+    io.PortOut(0x0c, 4);
+    display->Rasterize();
+    display->Rasterize();
+    io.PortOut(0x02, 0x13);
+    display->Rasterize();
+    ASSERT_TRUE(io.GetDisplayMode());
+    display->Rasterize();
+    display->Rasterize();
+
+    const auto* line = display->GetFrame(false).first->data() + dev::Display::FRAME_W;
+    ASSERT_EQ(line[18], dev::Display::VectorColorToArgb(0));
+    ASSERT_EQ(line[19], dev::Display::VectorColorToArgb(4));
+    ASSERT_EQ(line[32 + 39], dev::Display::VectorColorToArgb(4));
+    ASSERT_EQ(line[32 + 40], dev::Display::VectorColorToArgb(0xae));
+}
+
+static void test_fdc_busy() {
+    using Port = dev::Fdc1793::Port;
+    auto fdc = std::make_unique<dev::Fdc1793>();
+    fdc->Mount(0, std::vector<uint8_t>(FDD_SIZE), "test");
+    fdc->Write(Port::SYSTEM, 0x04);
+    fdc->Write(Port::DATA, 3);
+    fdc->Write(Port::COMMAND, 0x10);
+    const auto seeking = fdc->GetState();
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 0x99) == 1);
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 0x99) == 0);
+    ASSERT_EQ(fdc->Read(Port::TRACK), 3);
+    fdc->Restore(seeking);
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 1) == 1);
+
+    fdc->Write(Port::COMMAND, 0x00);
+    fdc->Read(Port::READY);
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 1) == 0);
+    fdc->Write(Port::COMMAND, 0x00);
+    fdc->Write(Port::COMMAND, 0xd0);
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 1) == 0);
+
+    fdc->Write(Port::SECTOR, 1);
+    fdc->Write(Port::COMMAND, 0x80);
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 3) == 3);
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 3) == 3);
+    for (int i = 0; i < FDD_SECTOR_LEN; ++i) fdc->Read(Port::DATA);
+    ASSERT_TRUE((fdc->Read(Port::STATUS) & 3) == 0);
+}
+
 static void test_turbosound_ports() {
     TestHW t;
     t.loadAndRun({
@@ -237,6 +294,8 @@ int main()
     test_hlt_basic();
     test_nop_hlt();
     test_port_output();
+    test_video_output_timing();
+    test_fdc_busy();
     test_turbosound_ports();
     test_turbosound_audio();
     test_arithmetic();
